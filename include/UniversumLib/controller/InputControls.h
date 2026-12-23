@@ -36,7 +36,7 @@
 #include "DRCore2/Foundation/DRVector2.h"
 #include "DRCore2/DRTypes.h"
 
-#include "SDL_keycode.h"
+#include <SDL3/SDL_keycode.h>
 
 #include <map>
 #include <list>

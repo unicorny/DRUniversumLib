@@ -7,7 +7,7 @@
 
 #include "rapidjson/error/en.h"
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
 
 // some dll stuff for windows
 int         g_iProzess = 0;
@@ -58,7 +58,7 @@ namespace UniLib {
 
     DRReturn init(int cpuWorkerCount, int numberParallelStorageOperations/* = 1*/)
     {
-		SDL_Init(SDL_INIT_TIMER);
+		SDL_Init(0);
         Core2_init("Logger.html");
         
 		g_StorageScheduler = new DRCPUScheduler(numberParallelStorageOperations, "ioThrd");

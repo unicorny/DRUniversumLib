@@ -2,7 +2,7 @@
 #include "UniversumLib/controller/InputControls.h"
 #include "UniversumLib/task/gpu/Scheduler.h"
 
-#include "SDL_keyboard.h"
+#include <SDL3/SDL_keyboard.h>
 
 namespace UniLib {
 	namespace controller {
@@ -22,11 +22,11 @@ namespace UniLib {
 		{
 			InputControls* input = InputControls::getInstance();
 			float t = task::gpu::Scheduler::getInstance()->getSecondsSinceLastFrame();
-			const Uint8 *keys = SDL_GetKeyboardState(NULL);
+			const bool *keys = SDL_GetKeyboardState(NULL);
 
 			float speed = mMoveSpeed * t;
 			SDL_Keycode k = input->getKeyCodeForCommand(InputCommandType::STRAFE_LEFT);
-			Uint8 val = keys[k];
+			bool val = keys[k];
 			mPosition.move(DRVector3(
 				(keys[input->getKeyCodeForCommand(InputCommandType::STRAFE_LEFT)]-keys[input->getKeyCodeForCommand(InputCommandType::STRAFE_RIGHT)])*speed,
 				(keys[input->getKeyCodeForCommand(InputCommandType::STRAFE_DOWN)]-keys[input->getKeyCodeForCommand(InputCommandType::STRAFE_UP)])*speed,

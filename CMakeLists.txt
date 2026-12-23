@@ -1,29 +1,12 @@
 # Setup inspired from https://alexreinking.com/blog/building-a-dual-shared-and-static-library-with-cmake.html
 
-cmake_minimum_required(VERSION 3.29.2)
+cmake_minimum_required(VERSION 3.25)
 
-enable_language(C CXX)
-# for linux, assume that sdl will be installed
-if(MSVC) 
-    message(STATUS "Download SDL2 Binary")
-	# Fetch Content Module
-	include(FetchContent)
+project(UniversumLib VERSION 1.0 LANGUAGES C CXX)
 
-	# Visual C++
-	## SDL2
-	FetchContent_Declare(
-		sdl2
-		URL     https://www.libsdl.org/release/SDL2-devel-2.30.2-VC.zip
-		URL_MD5 375d933452c6cf623aedf9a4acc58c33
-	)
-	FetchContent_MakeAvailable(sdl2)
-	message(STATUS "SDL2 source: ${sdl2_SOURCE_DIR}")
-	message(STATUS "SDL2 binary: ${sdl2_BINARY_DIR}")
-else()
-	find_package(SDL2 REQUIRED)
-endif()
-
-project(UniversumLib VERSION 1.0)
+# SDL3 from submodule, same on every platform
+set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+add_subdirectory(dependencies/SDL EXCLUDE_FROM_ALL)
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -DDEBUG")
 
 if(MSVC)
@@ -51,7 +34,6 @@ include_directories(
 	"dependencies/magic_enum/include"
 	"dependencies/rapidjson/include"	
 	"dependencies/stb/"
-	"${sdl2_SOURCE_DIR}/include"
 )
 
 FILE(GLOB CONTROLLER_SRC "src/controller/*.cpp" "include/UniversumLib/controller/*.h")
@@ -110,9 +92,8 @@ add_subdirectory("dependencies/DRCore2")
 add_library(UniversumLib ${UniversumLibSrc})
 add_library(UniversumLib::UniversumLib ALIAS UniversumLib)
 
-if(BUILD_SHARED_LIBS) 
-	target_link_libraries(UniversumLib ${SDL2_LIBRARIES})
-endif()
+# BUILD_INTERFACE: SDL3 isn't part of our install export set
+target_link_libraries(UniversumLib PUBLIC $<BUILD_INTERFACE:SDL3::SDL3>)
 
 set_target_properties(UniversumLib PROPERTIES
                       VERSION ${UniversumLib_VERSION}
@@ -127,6 +108,26 @@ target_compile_definitions(
     UniversumLib PUBLIC "$<$<NOT:$<BOOL:${BUILD_SHARED_LIBS}>>:UniversumLib_STATIC_DEFINE>")
 target_include_directories(
     UniversumLib PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>")
+
+# SDL3 GPU render module, BindToRenderer implementation with SPIR-V shaders
+option(UniversumLib_SDL3_GPU "Build the SDL3 GPU render module UniversumLibSDL3GPU" ON)
+if(UniversumLib_SDL3_GPU)
+	FILE(GLOB RENDER_SDL3GPU_SRC "src/render/sdl3gpu/*.cpp" "include/UniversumLib/render/sdl3gpu/*.h")
+	if(MSVC)
+		source_group("render\\sdl3gpu" FILES ${RENDER_SDL3GPU_SRC})
+	endif()
+	add_library(UniversumLibSDL3GPU ${RENDER_SDL3GPU_SRC})
+	add_library(UniversumLib::SDL3GPU ALIAS UniversumLibSDL3GPU)
+	target_link_libraries(UniversumLibSDL3GPU PUBLIC UniversumLib $<BUILD_INTERFACE:SDL3::SDL3>)
+	generate_export_header(UniversumLibSDL3GPU EXPORT_FILE_NAME include/UniversumLib/render/sdl3gpu/export.h)
+	target_compile_definitions(
+		UniversumLibSDL3GPU PUBLIC "$<$<NOT:$<BOOL:${BUILD_SHARED_LIBS}>>:UNIVERSUMLIBSDL3GPU_STATIC_DEFINE>")
+
+	# standalone check of the SPIR-V reflection against the test shaders shipped with SDL
+	add_executable(SpirvReflectionTest test/sdl3gpu/SpirvReflectionTest.cpp src/render/sdl3gpu/SpirvReflection.cpp)
+	target_include_directories(SpirvReflectionTest PRIVATE include dependencies/SDL/test)
+	target_compile_features(SpirvReflectionTest PRIVATE cxx_std_17)
+endif()
 
 string(COMPARE EQUAL "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}" is_top_level)
 option(UniversumLib_INCLUDE_PACKAGING "Include packaging rules for UniversumLib" "${is_top_level}")

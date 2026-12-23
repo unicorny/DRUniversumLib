@@ -1,7 +1,9 @@
 #include "UniversumLib/controller/InputControls.h"
 #include "UniversumLib/controller/InputCommand.h"
 
-#include "SDL_events.h"
+#include <SDL3/SDL_events.h>
+#include <SDL3/SDL_keyboard.h>
+#include <SDL3/SDL_mouse.h>
 
 #include <cassert>
 
@@ -87,7 +89,9 @@ namespace UniLib {
 		DRReturn InputControls::inputLoop()
 		{
 			SDL_Event event;
-			SDL_GetRelativeMouseState(&mMouseMoveBuffer.x, &mMouseMoveBuffer.y);
+			float mouseX = 0.0f, mouseY = 0.0f;
+			SDL_GetRelativeMouseState(&mouseX, &mouseY);
+			mMouseMoveBuffer = DRVector2i(static_cast<int>(mouseX), static_cast<int>(mouseY));
 
 			/* Poll for events */
 			while( SDL_PollEvent( &event ) ){
@@ -101,14 +105,14 @@ namespace UniLib {
 			}
 			// copy current keyboard key state for access from other threads
 			int keyCount = 0;
-			const Uint8 *keys = SDL_GetKeyboardState(&keyCount);
+			const bool *keys = SDL_GetKeyboardState(&keyCount);
 			std::unique_lock _lock(mWorkMutex);
 			if(keyCount != mLastKeyStatesSize) {
 				mLastKeyStatesSize = keyCount;
 				DR_SAVE_DELETE_ARRAY(mLastKeyStates);
 				mLastKeyStates = new Uint8[mLastKeyStatesSize];
 			}
-			memcpy(mLastKeyStates, keys, sizeof(Uint8)* keyCount);
+			for (int i = 0; i < keyCount; i++) mLastKeyStates[i] = keys[i] ? 1 : 0;
 			return DR_OK;
 		}
 	}

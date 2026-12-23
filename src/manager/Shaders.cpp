@@ -1,5 +1,5 @@
-#include "Universumlib/manager/Shaders.h"
-#include "Universumlib/controller/BindToRenderer.h"
+#include "UniversumLib/manager/Shaders.h"
+#include "UniversumLib/controller/BindToRenderer.h"
 #include "UniversumLib/exception/Hash.h"
 
 #include "DRCore2/DRCore2Main.h"
@@ -93,7 +93,7 @@ namespace UniLib {
 				for (auto info : shaderInformations) {
 					shaders.push_back(getShader(info));
 				}
-				ShaderProgramPtr shaderProgram(g_RenderBinder->newShaderProgram(shaderProgramName, std::move(shaders), id));
+				shaderProgram = ShaderProgramPtr(g_RenderBinder->newShaderProgram(shaderProgramName, std::move(shaders), id));
 			}
 			shaderProgram->asyncLoad(LoadingStateType::GPU_DATA_READY);
 			
